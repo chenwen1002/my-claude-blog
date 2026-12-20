@@ -5,9 +5,55 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>番茄钟</title>
 <style>
+  /* ======================================================================
+     番茄钟 · 与博客统一的 iOS 液态玻璃风格
+     - 底色、光斑、玻璃卡片的参数与博客 style.css 保持一致
+     - 三个模式只换强调色（暖橙 / 鼠尾草绿 / 青绿），底色始终是深色烟熏
+     ====================================================================== */
+
   :root {
+    --bg: #0b0c0f;
+    --text: #f1eee8;
+    --text-soft: #c6c2ba;
+    --muted: #8f8a82;
+    --line: rgba(255, 255, 255, .1);
+
+    --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, .095), rgba(255, 255, 255, .028));
+    --glass-bg-hover: linear-gradient(135deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .05));
+    --glass-brd: rgba(255, 255, 255, .13);
+    --glass-brd-hover: rgba(255, 255, 255, .24);
+    --glass-hi: rgba(255, 255, 255, .3);
+    --glass-blur: 24px;
+
     --radius: 28px;
+    --radius-md: 18px;
+    --radius-pill: 999px;
     --ease: cubic-bezier(.22, .61, .36, 1);
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Georgia,
+             "Songti SC", "Noto Serif SC", "SimSun", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
+            "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+
+  /* ---------- 三套主题：只换强调色与光斑颜色 ---------- */
+  body[data-mode="focus"] {
+    --accent: #ff8a5c;
+    --accent-deep: #e2543e;
+    --glow: rgba(255, 138, 92, .45);
+    --tint: rgba(255, 138, 92, .2);
+  }
+  body[data-mode="short"] {
+    --accent: #9cc48f;
+    --accent-deep: #5f9a72;
+    --glow: rgba(140, 190, 145, .38);
+    --tint: rgba(120, 190, 150, .18);
+  }
+  body[data-mode="long"] {
+    --accent: #6fc0b0;
+    --accent-deep: #3f8f92;
+    --glow: rgba(95, 179, 163, .38);
+    --tint: rgba(90, 170, 190, .18);
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -15,60 +61,53 @@
   body {
     min-height: 100vh;
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
-    padding: 24px;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
-                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    padding: 64px 24px 40px;
+    font-family: var(--sans);
     color: var(--text);
     background: var(--bg);
-    background-image: radial-gradient(circle at 50% 0%, var(--bg2), var(--bg) 65%);
-    transition: background-image .6s var(--ease), color .6s var(--ease);
     -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
   }
 
-  /* ---------- 三套柔和主题 ---------- */
-  body[data-mode="focus"] {
-    --accent: #e2725b;
-    --accent-soft: #fdece8;
-    --track: #f1ddd8;
-    --text: #3e3230;
-    --muted: #9a857f;
-    --bg: #fdf7f5;
-    --bg2: #f7e8e3;
-    --glow: rgba(226, 114, 91, .28);
-  }
-  body[data-mode="short"] {
-    --accent: #7fa17a;
-    --accent-soft: #edf4eb;
-    --track: #dfe9dc;
-    --text: #333a31;
-    --muted: #87937f;
-    --bg: #f8fbf6;
-    --bg2: #eaf2e6;
-    --glow: rgba(127, 161, 122, .28);
-  }
-  body[data-mode="long"] {
-    --accent: #5f9384;
-    --accent-soft: #e9f2ef;
-    --track: #dbe9e5;
-    --text: #2f3b37;
-    --muted: #7e908a;
-    --bg: #f6fbf9;
-    --bg2: #e5f1ed;
-    --glow: rgba(95, 147, 132, .26);
+  /* 背景光斑：和博客同一套做法，给玻璃提供可折射的“光” */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: -22%;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(38% 32% at 18% 14%, var(--tint), transparent 66%),
+      radial-gradient(34% 30% at 84% 18%, rgba(124, 108, 255, .18), transparent 64%),
+      radial-gradient(42% 36% at 72% 84%, rgba(56, 168, 160, .14), transparent 66%),
+      radial-gradient(30% 26% at 22% 88%, rgba(255, 196, 120, .09), transparent 62%);
+    filter: blur(12px);
+    animation: aurora-drift 42s ease-in-out infinite alternate;
+    transition: background .8s var(--ease);
   }
 
-  /* ---------- 卡片：左计时、右待办，左右分栏 ---------- */
+  @keyframes aurora-drift {
+    from { transform: translate3d(-2%, -1%, 0) scale(1); }
+    to   { transform: translate3d(2%, 2%, 0) scale(1.08); }
+  }
+
+  /* ---------- 卡片：一块大玻璃，左计时右待办 ---------- */
   .card {
+    position: relative;
     margin: auto;
     width: min(880px, 94vw);
-    padding: 28px 32px 30px;
-    background: rgba(255, 255, 255, .82);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, .9);
+    padding: 30px 32px 32px;
+    background: var(--glass-bg);
+    backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+    border: 1px solid var(--glass-brd);
     border-radius: var(--radius);
-    box-shadow: 0 18px 50px -18px var(--glow), 0 2px 10px rgba(60, 50, 45, .04);
+    box-shadow:
+      inset 0 1px 0 var(--glass-hi),
+      inset 0 -20px 44px -32px rgba(255, 255, 255, .32),
+      0 30px 64px -40px rgba(0, 0, 0, .96);
     display: flex;
     flex-direction: row;
     align-items: stretch;
@@ -77,8 +116,26 @@
     transition: box-shadow .6s var(--ease), border-color .6s var(--ease);
   }
 
+  /* 斜向折射光带，液态玻璃的“体积感”来源 */
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(118deg,
+      rgba(255, 255, 255, .2) 0%,
+      rgba(255, 255, 255, .05) 22%,
+      rgba(255, 255, 255, 0) 42%,
+      rgba(255, 255, 255, 0) 62%,
+      rgba(255, 255, 255, .07) 82%,
+      rgba(255, 255, 255, .16) 100%);
+    opacity: .85;
+  }
+
   /* 左侧：模式切换 + 表盘 + 按钮 */
   .timer-panel {
+    position: relative;
     flex: 1 1 auto;
     min-width: 0;
     display: flex;
@@ -87,20 +144,22 @@
     gap: 26px;
   }
 
-  /* ---------- 模式切换 ---------- */
+  /* ---------- 模式切换：胶囊玻璃 + 选中玻璃片 ---------- */
   .modes {
     display: flex;
-    gap: 6px;
+    gap: 4px;
     padding: 5px;
-    background: var(--accent-soft);
-    border-radius: 999px;
-    transition: background .6s var(--ease);
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid rgba(255, 255, 255, .09);
+    border-radius: var(--radius-pill);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
   }
 
   .mode-btn {
-    padding: 9px 16px;
-    border: 0;
-    border-radius: 999px;
+    padding: 8px 16px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
     background: transparent;
     color: var(--muted);
     font-size: 13.5px;
@@ -108,15 +167,17 @@
     letter-spacing: .2px;
     cursor: pointer;
     transition: background .3s var(--ease), color .3s var(--ease),
-                transform .18s var(--ease), box-shadow .3s var(--ease);
+                transform .18s var(--ease), box-shadow .3s var(--ease),
+                border-color .3s var(--ease);
   }
-  .mode-btn:hover { color: var(--accent); transform: translateY(-1px); }
+  .mode-btn:hover { color: var(--text); background: rgba(255, 255, 255, .07); }
   .mode-btn:active { transform: scale(.96); }
   .mode-btn.active {
-    background: #fff;
+    background: rgba(255, 255, 255, .13);
+    border-color: rgba(255, 255, 255, .18);
     color: var(--accent);
     font-weight: 600;
-    box-shadow: 0 2px 8px rgba(90, 70, 60, .09);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3);
   }
 
   /* ---------- 环形进度 ---------- */
@@ -137,9 +198,8 @@
 
   .ring-track {
     fill: none;
-    stroke: var(--track);
+    stroke: rgba(255, 255, 255, .09);
     stroke-width: 9;
-    transition: stroke .6s var(--ease);
   }
 
   .ring-fill {
@@ -149,7 +209,7 @@
     stroke-linecap: round;
     transition: stroke .6s var(--ease), stroke-dashoffset .25s linear,
                 filter .6s var(--ease);
-    filter: drop-shadow(0 0 6px var(--glow));
+    filter: drop-shadow(0 0 8px var(--glow));
   }
 
   .dial-inner {
@@ -171,7 +231,7 @@
     letter-spacing: -2px;
     line-height: 1;
     color: var(--text);
-    transition: color .6s var(--ease);
+    text-shadow: 0 1px 30px rgba(0, 0, 0, .4);
   }
 
   .status {
@@ -203,41 +263,49 @@
   }
 
   .btn-primary {
-    background: var(--accent);
-    color: #fff;
-    box-shadow: 0 8px 18px -8px var(--glow);
+    background: linear-gradient(158deg, var(--accent), var(--accent-deep));
+    color: #1c120d;
+    font-weight: 600;
+    border-color: rgba(255, 255, 255, .22);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .5),
+      0 16px 30px -18px var(--glow);
   }
   .btn-primary:hover {
     transform: translateY(-2px);
-    box-shadow: 0 12px 22px -8px var(--glow);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .6),
+      0 22px 38px -18px var(--glow);
   }
   .btn-primary:active { transform: translateY(0) scale(.975); }
 
   .btn-ghost {
     flex: 0 0 34%;
-    background: transparent;
-    color: var(--muted);
-    border-color: var(--track);
+    background: rgba(255, 255, 255, .05);
+    color: var(--text-soft);
+    border-color: rgba(255, 255, 255, .12);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
   }
   .btn-ghost:hover {
     transform: translateY(-2px);
     color: var(--accent);
-    border-color: var(--accent);
+    background: rgba(255, 255, 255, .1);
+    border-color: rgba(255, 255, 255, .24);
   }
   .btn-ghost:active { transform: translateY(0) scale(.975); }
 
-  /* ---------- 待办事项（位于右侧栏） ---------- */
+  /* ---------- 待办事项（右侧玻璃栏） ---------- */
   .todo {
+    position: relative;
     flex: 0 0 300px;
     width: 300px;
     display: flex;
     flex-direction: column;
     gap: 12px;
     padding-left: 32px;
-    border-left: 1px solid var(--track);
-    transition: border-color .6s var(--ease);
-    /* 关键：让待办栏的尺寸不参与卡片高度计算，
-       卡片高度始终由左侧计时区决定；条目再多也不会把卡片撑高 */
+    border-left: 1px solid rgba(255, 255, 255, .1);
+    /* 待办栏不参与卡片高度计算，条目再多也不撑高卡片 */
     contain: size;
   }
 
@@ -251,20 +319,17 @@
     font-size: 12.5px;
     font-weight: 600;
     letter-spacing: 1.2px;
-    color: var(--muted);
+    color: var(--text-soft);
   }
 
   .todo-count {
     font-size: 12px;
     color: var(--muted);
-    opacity: .85;
+    opacity: .9;
     font-variant-numeric: tabular-nums;
   }
 
-  .todo-form {
-    display: flex;
-    gap: 8px;
-  }
+  .todo-form { display: flex; gap: 8px; }
 
   .todo-input {
     flex: 1;
@@ -272,8 +337,8 @@
     height: 42px;
     padding: 0 14px;
     border-radius: 12px;
-    border: 1px solid var(--track);
-    background: rgba(255, 255, 255, .7);
+    border: 1px solid rgba(255, 255, 255, .12);
+    background: rgba(255, 255, 255, .06);
     font-family: inherit;
     font-size: 14px;
     color: var(--text);
@@ -281,31 +346,31 @@
     transition: border-color .25s var(--ease), box-shadow .25s var(--ease),
                 background .25s var(--ease);
   }
-  .todo-input::placeholder { color: var(--muted); opacity: .7; }
+  .todo-input::placeholder { color: var(--muted); opacity: .8; }
   .todo-input:focus {
-    background: #fff;
+    background: rgba(255, 255, 255, .1);
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
+    box-shadow: 0 0 0 3px var(--tint);
   }
 
   .todo-add {
     flex: 0 0 auto;
     height: 42px;
     padding: 0 18px;
-    border: 0;
+    border: 1px solid rgba(255, 255, 255, .2);
     border-radius: 12px;
-    background: var(--accent);
-    color: #fff;
+    background: linear-gradient(158deg, var(--accent), var(--accent-deep));
+    color: #1c120d;
     font-family: inherit;
     font-size: 14px;
+    font-weight: 600;
     cursor: pointer;
-    box-shadow: 0 8px 16px -10px var(--glow);
-    transition: transform .18s var(--ease), box-shadow .25s var(--ease),
-                opacity .2s var(--ease);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 10px 20px -14px var(--glow);
+    transition: transform .18s var(--ease), box-shadow .25s var(--ease);
   }
   .todo-add:hover {
     transform: translateY(-1px);
-    box-shadow: 0 10px 20px -10px var(--glow);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 14px 24px -14px var(--glow);
   }
   .todo-add:active { transform: translateY(0) scale(.96); }
 
@@ -320,16 +385,12 @@
     overscroll-behavior: contain;
     padding-right: 2px;
     scrollbar-width: thin;
-    /* 滚动条用主题色淡化，提示“这里还能往下滚” */
-    scrollbar-color: rgba(120, 100, 90, .35) transparent;
-    scrollbar-color: color-mix(in srgb, var(--accent) 45%, #fff) transparent;
+    scrollbar-color: rgba(255, 255, 255, .18) transparent;
   }
-  /* 没有待办时列表不占高度，让空提示紧跟输入框 */
   .todo-list:empty { flex: 0 0 auto; }
   .todo-list::-webkit-scrollbar { width: 5px; }
   .todo-list::-webkit-scrollbar-thumb {
-    background: var(--track);
-    background: color-mix(in srgb, var(--accent) 45%, #fff);
+    background: rgba(255, 255, 255, .18);
     border-radius: 999px;
   }
 
@@ -339,12 +400,15 @@
     gap: 10px;
     padding: 10px 12px;
     border-radius: 12px;
-    background: rgba(255, 255, 255, .62);
-    border: 1px solid var(--track);
+    background: rgba(255, 255, 255, .055);
+    border: 1px solid rgba(255, 255, 255, .09);
     animation: todoIn .28s var(--ease);
     transition: background .25s var(--ease), border-color .25s var(--ease);
   }
-  .todo-item:hover { background: #fff; }
+  .todo-item:hover {
+    background: rgba(255, 255, 255, .09);
+    border-color: rgba(255, 255, 255, .16);
+  }
 
   @keyframes todoIn {
     from { opacity: 0; transform: translateY(-4px); }
@@ -356,14 +420,14 @@
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    border: 1.5px solid var(--track);
+    border: 1.5px solid rgba(255, 255, 255, .25);
     background: transparent;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     font-size: 11px;
     line-height: 1;
-    color: #fff;
+    color: #1c120d;
     cursor: pointer;
     transition: background .22s var(--ease), border-color .22s var(--ease),
                 transform .18s var(--ease);
@@ -412,7 +476,7 @@
   .todo-del:hover {
     opacity: 1;
     color: var(--accent);
-    background: var(--accent-soft);
+    background: rgba(255, 255, 255, .1);
     transform: scale(1.08);
   }
   .todo-del:active { transform: scale(.92); }
@@ -426,9 +490,55 @@
     text-align: center;
     font-size: 12.5px;
     color: var(--muted);
-    opacity: .8;
+    opacity: .85;
   }
   .todo-empty[hidden] { display: none; }
+
+  /* ---------- 右上角：背景音乐开关 ---------- */
+  .music-toggle {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 30;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--glass-bg);
+    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    border: 1px solid var(--glass-brd);
+    box-shadow:
+      inset 0 1px 0 var(--glass-hi),
+      0 16px 30px -22px rgba(0, 0, 0, .95);
+    color: var(--text-soft);
+    cursor: pointer;
+    transition: transform .25s var(--ease), color .25s var(--ease),
+                border-color .25s var(--ease), box-shadow .25s var(--ease);
+  }
+
+  .music-toggle:hover {
+    transform: translateY(-2px);
+    color: var(--accent);
+    border-color: var(--glass-brd-hover);
+  }
+  .music-toggle:active { transform: translateY(0) scale(.94); }
+
+  /* 音乐开启时：描边亮起 + 一点点辉光 */
+  .music-toggle[aria-pressed="true"] {
+    color: var(--accent);
+    border-color: rgba(255, 255, 255, .22);
+    box-shadow:
+      inset 0 1px 0 var(--glass-hi),
+      0 0 26px -6px var(--glow);
+  }
+
+  .music-toggle svg { width: 21px; height: 21px; display: block; }
+  .music-toggle .icon-off { display: block; }
+  .music-toggle .icon-on { display: none; }
+  .music-toggle[aria-pressed="true"] .icon-off { display: none; }
+  .music-toggle[aria-pressed="true"] .icon-on { display: block; }
 
   /* ---------- 计时结束的视觉提示 ---------- */
   .card.done {
@@ -443,8 +553,13 @@
   .card.done .time { animation: timeBlink 1.6s var(--ease) 2; }
 
   @keyframes cardPulse {
-    0%, 100% { box-shadow: 0 18px 50px -18px var(--glow), 0 2px 10px rgba(60, 50, 45, .04); }
-    50%      { box-shadow: 0 18px 60px -12px var(--accent), 0 0 0 6px var(--accent-soft); }
+    0%, 100% {
+      box-shadow: inset 0 1px 0 var(--glass-hi), 0 30px 64px -40px rgba(0, 0, 0, .96);
+    }
+    50% {
+      box-shadow: inset 0 1px 0 var(--glass-hi), 0 30px 70px -22px var(--accent),
+                  0 0 0 6px var(--tint);
+    }
   }
   @keyframes timeBlink {
     0%, 100% { opacity: 1; }
@@ -456,27 +571,27 @@
     .dial { width: min(250px, 66vw); }
   }
 
-  @media (max-height: 640px) {
-    .card { gap: 18px; padding: 20px 22px 22px; }
+  @media (max-height: 660px) {
+    body { padding-top: 60px; }
+    .card { gap: 18px; padding: 22px 24px 24px; }
     .dial { width: min(210px, 56vw); }
     .time { font-size: clamp(38px, 10vw, 48px); }
     .btn { height: 44px; }
   }
 
-  /* ---------- 窄窗口：左计时、右待办自动改为上下排列 ---------- */
+  /* ---------- 窄窗口：上下排列 ---------- */
   @media (max-width: 780px) {
+    body { padding: 58px 14px 28px; }
+
     .card {
       width: min(440px, 94vw);
       flex-direction: column;
       align-items: center;
       gap: 24px;
-      padding: 26px 24px 28px;
+      padding: 26px 22px 26px;
     }
 
-    .timer-panel {
-      width: 100%;
-      gap: 24px;
-    }
+    .timer-panel { width: 100%; gap: 24px; }
 
     .todo {
       flex: none;
@@ -484,8 +599,7 @@
       padding-left: 0;
       padding-top: 20px;
       border-left: 0;
-      border-top: 1px solid var(--track);
-      /* 上下排列时恢复常规尺寸计算，否则会被压成 0 高度 */
+      border-top: 1px solid rgba(255, 255, 255, .1);
       contain: none;
     }
 
@@ -493,10 +607,39 @@
       flex: none;
       max-height: 220px;
     }
+
+    .music-toggle {
+      top: 12px;
+      right: 12px;
+      width: 42px;
+      height: 42px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    body::before { animation: none; }
   }
 </style>
 </head>
 <body data-mode="focus">
+
+  <!-- 右上角背景音乐开关 -->
+  <button class="music-toggle" id="musicToggle" type="button"
+          aria-pressed="false" title="开启咖啡馆爵士背景音" aria-label="开启背景音乐">
+    <!-- 静音：喇叭 + 叉 -->
+    <svg class="icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z"/>
+      <path d="M16 9.2l4 4M20 9.2l-4 4"/>
+    </svg>
+    <!-- 播放：喇叭 + 声波 -->
+    <svg class="icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z"/>
+      <path d="M15.6 9.4a3.6 3.6 0 0 1 0 5.2"/>
+      <path d="M18.2 6.8a7.2 7.2 0 0 1 0 10.4"/>
+    </svg>
+  </button>
 
   <main class="card" id="card">
     <div class="timer-panel">
@@ -560,6 +703,7 @@
   var resetBtn = document.getElementById("reset");
   var ring = document.getElementById("ring");
   var modeBtns = Array.prototype.slice.call(document.querySelectorAll(".mode-btn"));
+  var musicBtn = document.getElementById("musicToggle");
 
   var mode = "focus";
   var duration = MODES[mode].mins * 60000;
@@ -670,7 +814,7 @@
     document.title = "时间到！ - " + MODES[mode].label;
   }
 
-  /* ---------- Web Audio 轻柔提示音 ---------- */
+  /* ==================== 音频：共用同一个 AudioContext ==================== */
   var audioCtx = null;
 
   function ensureAudio() {
@@ -681,6 +825,7 @@
     return audioCtx;
   }
 
+  /* ---------- 倒计时结束的轻柔提示音 ---------- */
   function playChime() {
     var ctx = ensureAudio();
     if (!ctx) return;
@@ -707,6 +852,317 @@
       osc.stop(t + 1.3);
     });
   }
+
+  /* ======================================================================
+     咖啡馆爵士背景音（纯 Web Audio 合成，没有任何音频文件）
+     - 92 BPM 的慢速摇摆，Cmaj7 → Am7 → Dm7 → G7 四和弦循环
+     - 电钢琴：正弦载波 + 调制器，模拟 Rhodes 的圆润音色
+     - 贝斯：三角波 + 低通，走在根音与五度上
+     - 鼓： brushes 感的沙沙声（高通噪声）与轻边击
+     - 底噪：少量黑胶噼啪声，营造咖啡馆的空间感
+     ====================================================================== */
+  var Music = (function () {
+    var BPM = 92;
+    var STEP = 60 / BPM / 2;   // 一个八分音符的时长
+    var STEPS_PER_BAR = 8;
+    var CHORD_BARS = 2;        // 每个和弦持续 2 小节
+    var TOTAL_STEPS = 4 * CHORD_BARS * STEPS_PER_BAR;
+
+    /* 四和弦循环：C major 调的 ii-V-I-vi，听感最“咖啡馆” */
+    var PROG = [
+      { root: 36, chord: [48, 55, 59, 64] },  // Cmaj7  C3 G3 B3 E4
+      { root: 33, chord: [45, 52, 55, 60] },  // Am7    A2 E3 G3 C4
+      { root: 38, chord: [50, 57, 60, 65] },  // Dm7    D3 A3 C4 F4
+      { root: 31, chord: [43, 59, 62, 65] }   // G7     G2 B3 D4 F4
+    ];
+
+    var ctx = null;
+    var master = null;
+    var reverbIn = null;
+    var timer = null;
+    var noiseBuffer = null;
+    var crackleBuffer = null;
+    var crackleSrc = null;
+    var playing = false;
+    var step = 0;
+    var nextTime = 0;
+
+    function mtof(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    /* 生成一段白噪声，供鼓刷使用 */
+    function makeNoise(seconds) {
+      var len = Math.floor(ctx.sampleRate * seconds);
+      var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      var data = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      return buf;
+    }
+
+    /* 黑胶底噪：绝大多数样本接近 0，偶尔有细小的爆点 */
+    function makeCrackle(seconds) {
+      var len = Math.floor(ctx.sampleRate * seconds);
+      var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      var data = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * 0.03;
+        if (Math.random() < 0.0009) data[i] = (Math.random() * 2 - 1) * 0.7;
+      }
+      return buf;
+    }
+
+    /* 一个很短的小房间混响，让钢琴听起来离得远一点 */
+    function makeReverb() {
+      var seconds = 2.2;
+      var len = Math.floor(ctx.sampleRate * seconds);
+      var buf = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (var ch = 0; ch < 2; ch++) {
+        var data = buf.getChannelData(ch);
+        for (var i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
+        }
+      }
+      var conv = ctx.createConvolver();
+      conv.buffer = buf;
+      return conv;
+    }
+
+    function init() {
+      ctx = ensureAudio();
+      if (!ctx || master) return;
+
+      master = ctx.createGain();
+      master.gain.value = 0;
+      master.connect(ctx.destination);
+
+      var conv = makeReverb();
+      var wetGain = ctx.createGain();
+      wetGain.gain.value = 0.55;
+      conv.connect(wetGain);
+      wetGain.connect(master);
+      reverbIn = conv;   // 乐器把一小部分声音送进这里，就有空间感了
+
+      noiseBuffer = makeNoise(2);
+      crackleBuffer = makeCrackle(4);
+    }
+
+    /* 电钢琴：两个正弦（载波 + 调制）做出 Rhodes 的圆润感 */
+    function piano(notes, t, vel) {
+      notes.forEach(function (midi, i) {
+        var f = mtof(midi);
+        var tt = t + i * 0.03;          // 轻微琶音，像手按下去的和弦
+
+        var carrier = ctx.createOscillator();
+        carrier.type = "sine";
+        carrier.frequency.value = f;
+
+        var mod = ctx.createOscillator();
+        mod.type = "sine";
+        mod.frequency.value = f * 2.002;
+
+        var modGain = ctx.createGain();
+        modGain.gain.setValueAtTime(f * 1.4, tt);
+        modGain.gain.exponentialRampToValueAtTime(f * 0.06, tt + 0.55);
+        mod.connect(modGain);
+        modGain.connect(carrier.frequency);
+
+        var gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, tt);
+        gain.gain.exponentialRampToValueAtTime(0.055 * vel, tt + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, tt + 1.6);
+
+        var lp = ctx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.value = 2400;
+
+        carrier.connect(gain);
+        gain.connect(lp);
+        lp.connect(master);
+        lp.connect(reverbIn);
+
+        carrier.start(tt);
+        mod.start(tt);
+        carrier.stop(tt + 1.8);
+        mod.stop(tt + 1.8);
+      });
+    }
+
+    /* 贝斯：三角波 + 低通，短促的拨弦感 */
+    function bass(midi, t, vel) {
+      var f = mtof(midi);
+      var osc = ctx.createOscillator();
+      osc.type = "triangle";
+      osc.frequency.value = f;
+
+      var lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = 520;
+
+      var gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.16 * vel, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
+
+      osc.connect(lp);
+      lp.connect(gain);
+      gain.connect(master);
+
+      osc.start(t);
+      osc.stop(t + 0.9);
+    }
+
+    /* 鼓刷：高通噪声 + 快速衰减，听感是“沙”而不是“嗤” */
+    function brush(t, vel) {
+      var src = ctx.createBufferSource();
+      src.buffer = noiseBuffer;
+
+      var hp = ctx.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.value = 6500;
+
+      var gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.03 * vel, t + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+
+      src.connect(hp);
+      hp.connect(gain);
+      gain.connect(master);
+      gain.connect(reverbIn);
+
+      src.start(t);
+      src.stop(t + 0.2);
+    }
+
+    /* 轻边击：带通噪声，模拟刷子扫过鼓边 */
+    function rim(t, vel) {
+      var src = ctx.createBufferSource();
+      src.buffer = noiseBuffer;
+
+      var bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = 1700;
+      bp.Q.value = 1.1;
+
+      var gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.045 * vel, t + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+
+      src.connect(bp);
+      bp.connect(gain);
+      gain.connect(master);
+      gain.connect(reverbIn);
+
+      src.start(t);
+      src.stop(t + 0.18);
+    }
+
+    /* 排一步（一个八分音符）的谱子 */
+    function scheduleStep(at, when) {
+      var chordIndex = Math.floor(at / (STEPS_PER_BAR * CHORD_BARS)) % PROG.length;
+      var chord = PROG[chordIndex];
+      var inBar = at % STEPS_PER_BAR;
+
+      if (inBar === 0) {
+        bass(chord.root, when, 1);
+        piano(chord.chord, when, 1);
+      } else if (inBar === 4) {
+        bass(chord.root + 7, when, 0.8);
+        piano(chord.chord, when + 0.01, 0.55);
+      } else if (inBar === 6) {
+        /* 第 4 拍补一个轻和弦，摇摆感就出来了 */
+        piano(chord.chord.slice(1), when, 0.32);
+      }
+
+      if (inBar % 2 === 1) brush(when, 0.9);          // 每个反拍一下刷子
+      if (inBar === 2 || inBar === 6) rim(when, 0.9); // 2、4 拍轻边击
+    }
+
+    /* 提前 0.25 秒把音符排进音频时钟，避免 JS 计时抖动 */
+    function scheduler() {
+      if (!playing) return;
+      while (nextTime < ctx.currentTime + 0.25) {
+        var swing = (step % 2 === 1) ? STEP * 0.16 : 0;  // 反拍稍稍延后 = 摇摆
+        scheduleStep(step, nextTime + swing);
+        nextTime += STEP;
+        step = (step + 1) % TOTAL_STEPS;
+      }
+    }
+
+    function start() {
+      init();
+      if (!ctx) return;
+      playing = true;
+
+      var now = ctx.currentTime;
+      master.gain.cancelScheduledValues(now);
+      master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), now);
+      master.gain.exponentialRampToValueAtTime(0.9, now + 1.2); // 慢慢淡入
+
+      /* 黑胶底噪：循环播放，音量压得很低 */
+      if (!crackleSrc) {
+        crackleSrc = ctx.createBufferSource();
+        crackleSrc.buffer = crackleBuffer;
+        crackleSrc.loop = true;
+
+        var bp = ctx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.value = 1400;
+        bp.Q.value = 0.6;
+
+        var g = ctx.createGain();
+        g.gain.value = 0.5;
+
+        crackleSrc.connect(bp);
+        bp.connect(g);
+        g.connect(master);
+        crackleSrc.start();
+      }
+
+      step = 0;
+      nextTime = ctx.currentTime + 0.08;
+      scheduler();
+      timer = setInterval(scheduler, 40);
+    }
+
+    function stop() {
+      if (!playing) return;
+      playing = false;
+      clearInterval(timer);
+      timer = null;
+
+      if (ctx && master) {
+        var now = ctx.currentTime;
+        master.gain.cancelScheduledValues(now);
+        master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), now);
+        master.gain.exponentialRampToValueAtTime(0.0001, now + 0.6); // 慢慢淡出
+      }
+    }
+
+    function isPlaying() {
+      return playing;
+    }
+
+    return { start: start, stop: stop, isPlaying: isPlaying };
+  })();
+
+  /* ---------- 音乐开关 ---------- */
+  musicBtn.addEventListener("click", function () {
+    ensureAudio();  // 必须在用户手势里解锁音频
+    if (Music.isPlaying()) {
+      Music.stop();
+      musicBtn.setAttribute("aria-pressed", "false");
+      musicBtn.setAttribute("title", "开启咖啡馆爵士背景音");
+      musicBtn.setAttribute("aria-label", "开启背景音乐");
+    } else {
+      Music.start();
+      musicBtn.setAttribute("aria-pressed", "true");
+      musicBtn.setAttribute("title", "暂停背景音乐");
+      musicBtn.setAttribute("aria-label", "暂停背景音乐");
+    }
+  });
 
   /* ---------- 事件绑定 ---------- */
   toggleBtn.addEventListener("click", function () {
