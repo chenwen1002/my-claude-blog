@@ -1,0 +1,17 @@
+# macOS 自动生成的文件夹信息文件
+.DS_Store
+
+# Windows 缩略图与桌面配置文件
+Thumbs.db
+desktop.ini
+
+# 编辑器 / IDE 的本地配置，每个人不一样，不放进仓库
+.vscode/
+.idea/
+
+# 日志和临时文件
+*.log
+*.tmp
+
+# 依赖目录（本项目是纯静态博客，目前用不到，留着以防以后加工具）
+node_modules/

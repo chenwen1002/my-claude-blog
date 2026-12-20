@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>陈稳 · 把想清楚的事写下来</title>
+  <meta name="description" content="陈稳的个人博客：AI 折腾记、生活随笔、读书笔记。" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#/">陈稳</a>
+      <nav class="nav" aria-label="主导航">
+        <a href="#/" data-nav="home">文章</a>
+        <a href="#/about" data-nav="about">关于我</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+
+    <!-- ========== 首页：首屏简介 + 文章列表 ========== -->
+    <section id="view-home" class="view" aria-labelledby="hero-title">
+      <section class="hero">
+        <p class="eyebrow">你好，欢迎来坐坐</p>
+        <h1 class="hero-title" id="hero-title">把想清楚的事，<br />安静地写下来。</h1>
+        <p class="hero-text">
+          我是陈稳。白天和电脑打交道，晚上习惯把一天里琢磨过的东西记下来——
+          AI 工具怎么用得更顺手、生活里那些容易被忽略的小发现、读完一本书之后留下的念头。
+          这里没有日更的野心，只有慢慢积累的痕迹。随便逛逛，不用客气。
+        </p>
+        <p class="hero-note">目前一共 <span id="post-total">0</span> 篇文章，慢慢增加中。</p>
+      </section>
+
+      <hr class="rule" />
+
+      <section class="list-section" aria-labelledby="list-title">
+        <h2 class="section-title" id="list-title">最近写的</h2>
+        <div id="post-list" class="post-list"></div>
+      </section>
+    </section>
+
+    <!-- ========== 文章阅读视图 ========== -->
+    <section id="view-post" class="view" hidden>
+      <a class="back-link" href="#/">← 返回列表</a>
+      <article id="post-body" class="article"></article>
+    </section>
+
+    <!-- ========== 关于我 ========== -->
+    <section id="view-about" class="view" hidden>
+      <section class="hero compact">
+        <p class="eyebrow">关于我</p>
+        <h1 class="hero-title">你好，我是陈稳</h1>
+      </section>
+
+      <div class="about-body">
+        <p>
+          一个喜欢在电脑前折腾的人。工作日写代码、和 AI 工具较劲；
+          休息时散步、翻书，偶尔做一顿不太成功的晚饭。
+        </p>
+        <p>
+          开这个博客的原因很简单：脑子里的想法如果不写下来，过几天就散了。
+          写的过程也是想清楚的过程，所以我把它当成一种整理，而不是表演。
+        </p>
+        <p>
+          这里大概会有三类内容：<strong>AI 折腾记</strong>记录我试用各种工具的真实体验，
+          <strong>生活随笔</strong>写日常里的碎念，<strong>读书笔记</strong>整理读过的书和留下的问题。
+          更新不固定，有想说的才写。
+        </p>
+        <p>
+          如果你也对这些东西感兴趣，欢迎随便看看。想聊的话，可以写信给我：
+          <a class="text-link" href="mailto:hello@example.com">hello@example.com</a>
+          （记得把这里换成你自己的邮箱）。
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p>© <span id="year">2026</span> 陈稳 · 慢慢写，慢慢改</p>
+    </div>
+  </footer>
+
+  <script src="posts.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
