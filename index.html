@@ -14,6 +14,7 @@
       <a class="brand" href="#/">陈稳</a>
       <nav class="nav" aria-label="主导航">
         <a href="#/" data-nav="home">文章</a>
+        <a href="#/apps" data-nav="apps">小程序</a>
         <a href="#/about" data-nav="about">关于我</a>
       </nav>
     </div>
@@ -46,6 +47,23 @@
     <section id="view-post" class="view" hidden>
       <a class="back-link" href="#/">← 返回列表</a>
       <article id="post-body" class="article"></article>
+    </section>
+
+    <!-- ========== 小程序：自己做的小工具集合 ========== -->
+    <section id="view-apps" class="view" hidden aria-labelledby="apps-title">
+      <section class="hero compact">
+        <p class="eyebrow">小程序</p>
+        <h1 class="hero-title" id="apps-title">做给自己用的小工具</h1>
+        <p class="hero-text">
+          都是些因为自己需要、就顺手写出来的小东西。全部是纯网页，
+          点图标就能用，不用下载安装。
+        </p>
+      </section>
+
+      <!-- 宫格内容由 app.js 里的 APPS 数组生成 -->
+      <div id="app-grid" class="app-grid"></div>
+
+      <p class="app-hint">更多小工具还在慢慢做，做好一个放上来一个。</p>
     </section>
 
     <!-- ========== 关于我 ========== -->

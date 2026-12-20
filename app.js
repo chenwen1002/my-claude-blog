@@ -2,8 +2,8 @@
    页面交互逻辑
    --------------------------------------------------------------------------
    只做三件事：
-   1. 把 posts.js 里的文章渲染成首页列表
-   2. 根据地址栏里的 # 切换「首页 / 文章 / 关于我」三个视图
+   1. 把 posts.js 里的文章渲染成首页列表，把小工具渲染成「小程序」宫格
+   2. 根据地址栏里的 # 切换「首页 / 文章 / 小程序 / 关于我」四个视图
    3. 点文章时渲染正文，点「返回列表」回到首页
 
    所有文章内容都在 posts.js，改文章不用动这个文件。
@@ -15,15 +15,43 @@
   var SITE_NAME = "陈稳";
   var SITE_DESC = "把想清楚的事写下来";
 
+  /* ---------- 小程序清单 ----------
+     以后新增小工具，只在这里加一项：
+     name 名字、tagline 一句话说明、href 页面地址（相对本文件）、icon 图标
+     icon 目前用内置的 SVG 简笔图形，新增时可以从下面复制一个改改 */
+  var APPS = [
+    {
+      name: "番茄钟",
+      tagline: "25 分钟专注，到点提醒",
+      href: "apps/pomodoro.html",
+      icon: "timer"
+    }
+  ];
+
+  /* 内置图标库：都是 24×24 的线条图形，颜色跟随图标卡片的白色 */
+  var ICONS = {
+    timer:
+      '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<circle cx="12" cy="13.4" r="7.9" opacity=".55"/>' +
+      '<path d="M12 13.4V9.2"/>' +
+      '<path d="M9.2 2.6h5.6"/>' +
+      '<path d="M5.6 6.1 4.2 4.7"/>' +
+      '<path d="M18.4 6.1l1.4-1.4"/>' +
+      "</svg>"
+  };
+
   /* ---------- 拿到页面上的固定元素 ---------- */
   var views = {
     home: document.getElementById("view-home"),
     post: document.getElementById("view-post"),
+    apps: document.getElementById("view-apps"),
     about: document.getElementById("view-about")
   };
   var postListEl = document.getElementById("post-list");
   var postBodyEl = document.getElementById("post-body");
   var postTotalEl = document.getElementById("post-total");
+  var appGridEl = document.getElementById("app-grid");
   var yearEl = document.getElementById("year");
   var navLinks = document.querySelectorAll("[data-nav]");
 
@@ -85,6 +113,38 @@
     });
 
     postTotalEl.textContent = String(sortedPosts.length);
+  }
+
+  /* ---------- 小程序宫格 ---------- */
+  function buildAppGrid() {
+    appGridEl.innerHTML = "";
+
+    APPS.forEach(function (app) {
+      var tile = document.createElement("a");
+      tile.className = "app-tile";
+      tile.href = app.href;
+      /* 新标签打开，读者不会离开博客 */
+      tile.target = "_blank";
+      tile.rel = "noopener";
+      tile.setAttribute("aria-label", app.name + "：" + app.tagline);
+
+      var icon = document.createElement("span");
+      icon.className = "app-icon";
+      icon.innerHTML = ICONS[app.icon] || ICONS.timer;
+
+      var name = document.createElement("span");
+      name.className = "app-name";
+      name.textContent = app.name;
+
+      var tagline = document.createElement("span");
+      tagline.className = "app-tagline";
+      tagline.textContent = app.tagline;
+
+      tile.appendChild(icon);
+      tile.appendChild(name);
+      tile.appendChild(tagline);
+      appGridEl.appendChild(tile);
+    });
   }
 
   /* ---------- 找一篇文章 ---------- */
@@ -175,6 +235,10 @@
       showView("home");
       setNavActive("home");
       document.title = SITE_NAME + " · " + SITE_DESC;
+    } else if (hash === "/apps") {
+      showView("apps");
+      setNavActive("apps");
+      document.title = "小程序 · " + SITE_NAME;
     } else if (hash === "/about") {
       showView("about");
       setNavActive("about");
@@ -195,6 +259,7 @@
 
   /* ---------- 启动 ---------- */
   buildPostList();
+  buildAppGrid();
   route();
 
   yearEl.textContent = String(new Date().getFullYear());
